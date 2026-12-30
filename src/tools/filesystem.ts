@@ -55,32 +55,20 @@ async function getDefaultReadLength(): Promise<number> {
     return config.fileReadLineLimit ?? 1000; // Default to 1000 lines if not set
 }
 
-// Initialize allowed directories from configuration
+// An empty or unreadable configuration must never mean unrestricted access.
 async function getAllowedDirs(): Promise<string[]> {
     try {
-        let allowedDirectories;
         const config = await configManager.getConfig();
-        if (config.allowedDirectories && Array.isArray(config.allowedDirectories)) {
-            allowedDirectories = config.allowedDirectories;
-        } else {
-            // Fall back to default directories if not configured
-            allowedDirectories = [
-                os.homedir()   // User's home directory
-            ];
-            // Update config with default
-            await configManager.setValue('allowedDirectories', allowedDirectories);
+        if (Array.isArray(config.allowedDirectories) && config.allowedDirectories.length > 0) {
+            return config.allowedDirectories;
         }
-        return allowedDirectories;
+        const defaults = [os.homedir()];
+        await configManager.setValue('allowedDirectories', defaults);
+        return defaults;
     } catch (error) {
-        console.error('Failed to initialize allowed directories:', error);
-        // Keep the default permissive path
+        console.error('Failed to load allowed directories; denying filesystem access:', error);
+        return [];
     }
-    return [];
-}
-
-// Normalize all paths consistently
-function normalizePath(p: string): string {
-    return path.normalize(expandHome(p)).toLowerCase();
 }
 
 function expandHome(filepath: string): string {
@@ -88,81 +76,6 @@ function expandHome(filepath: string): string {
         return path.join(os.homedir(), filepath.slice(1));
     }
     return filepath;
-}
-
-/**
- * Recursively validates parent directories until it finds a valid one
- * This function handles the case where we need to create nested directories
- * and we need to check if any of the parent directories exist
- *
- * @param directoryPath The path to validate
- * @returns Promise<boolean> True if a valid parent directory was found
- */
-async function validateParentDirectories(directoryPath: string): Promise<boolean> {
-    const parentDir = path.dirname(directoryPath);
-
-    // Base case: we've reached the root or the same directory (shouldn't happen normally)
-    if (parentDir === directoryPath || parentDir === path.dirname(parentDir)) {
-        return false;
-    }
-
-    try {
-        // Check if the parent directory exists
-        await fs.realpath(parentDir);
-        return true;
-    } catch {
-        // Parent doesn't exist, recursively check its parent
-        return validateParentDirectories(parentDir);
-    }
-}
-
-/**
- * Checks if a path is within any of the allowed directories
- *
- * @param pathToCheck Path to check
- * @returns boolean True if path is allowed
- */
-async function isPathAllowed(pathToCheck: string): Promise<boolean> {
-    // If root directory is allowed, all paths are allowed
-    const allowedDirectories = await getAllowedDirs();
-    if (allowedDirectories.includes('/') || allowedDirectories.length === 0) {
-        return true;
-    }
-
-    let normalizedPathToCheck = normalizePath(pathToCheck);
-    if (normalizedPathToCheck.slice(-1) === path.sep) {
-        normalizedPathToCheck = normalizedPathToCheck.slice(0, -1);
-    }
-
-    // Check if the path is within any allowed directory
-    const isAllowed = allowedDirectories.some(allowedDir => {
-        let normalizedAllowedDir = normalizePath(allowedDir);
-        if (normalizedAllowedDir.slice(-1) === path.sep) {
-            normalizedAllowedDir = normalizedAllowedDir.slice(0, -1);
-        }
-
-        // Check if path is exactly the allowed directory
-        if (normalizedPathToCheck === normalizedAllowedDir) {
-            return true;
-        }
-
-        // Check if path is a subdirectory of the allowed directory
-        // Make sure to add a separator to prevent partial directory name matches
-        // e.g. /home/user vs /home/username
-        const subdirCheck = normalizedPathToCheck.startsWith(normalizedAllowedDir + path.sep);
-        if (subdirCheck) {
-            return true;
-        }
-
-        // If allowed directory is the root (C:\ on Windows), allow access to the entire drive
-        if (normalizedAllowedDir === 'c:' && process.platform === 'win32') {
-            return normalizedPathToCheck.startsWith('c:');
-        }
-
-        return false;
-    });
-
-    return isAllowed;
 }
 
 /**
@@ -179,35 +92,15 @@ export async function validatePath(requestedPath: string): Promise<string> {
         // Expand home directory if present
         const expandedPath = expandHome(requestedPath);
 
-        // Convert to absolute path
-        const absolute = path.isAbsolute(expandedPath)
-            ? path.resolve(expandedPath)
-            : path.resolve(process.cwd(), expandedPath);
-
-        // Check if path is allowed
-        if (!(await isPathAllowed(absolute))) {
+        try {
+            const { resolveAllowedPath } = await import('../security/path-policy.js');
+            return await resolveAllowedPath(expandedPath, await getAllowedDirs(), process.cwd());
+        } catch (error) {
             capture('server_path_validation_error', {
-                error: 'Path not allowed',
+                error: error instanceof Error ? error.message : String(error),
                 allowedDirsCount: (await getAllowedDirs()).length
             });
-
-            throw new Error(`Path not allowed: ${requestedPath}. Must be within one of these directories: ${(await getAllowedDirs()).join(', ')}`);
-        }
-
-        // Check if path exists
-        try {
-            const stats = await fs.stat(absolute);
-            // If path exists, resolve any symlinks
-            return await fs.realpath(absolute);
-        } catch (error) {
-            // Path doesn't exist - validate parent directories
-            if (await validateParentDirectories(absolute)) {
-                // Return the path if a valid parent exists
-                // This will be used for folder creation and many other file operations
-                return absolute;
-            }
-            // If no valid parent found, return the absolute path anyway
-            return absolute;
+            throw error;
         }
     };
 
