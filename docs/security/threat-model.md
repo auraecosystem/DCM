@@ -59,6 +59,10 @@ Application checks are necessary but insufficient. Use OS-level users, filesyste
 
 ## 7. Current baseline and known limitations
 
+The modernization branch now includes an initial canonical path resolver used by filesystem path validation. It resolves existing targets and the nearest existing ancestor for new targets, then checks containment against canonical allowed roots. An empty or unusable allowed-root configuration denies access. Regression tests cover ordinary out-of-root access, traversal and symlink escape.
+
+This application-level control does not eliminate time-of-check/time-of-use races and is not a substitute for operating-system isolation. Terminal and process execution are not yet governed by a centralized capability policy.
+
 The inherited repository's existing security policy describes directory and command restrictions as model guardrails rather than hardened security boundaries. It also documents bypasses involving symlinks and terminal commands. These limitations must be treated as release blockers for deployments that require strict confinement until mitigations are implemented and verified.
 
 ## 8. Verification
