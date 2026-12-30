@@ -12,7 +12,7 @@
 | Phase | Scope | Exit criteria | Status |
 |---|---|---|---|
 | P0 | Baseline and provenance | Existing behavior and inherited notices documented | In progress |
-| P1 | Security core | Policy enforcement, canonical path checks and security tests | Planned |
+| P1 | Security core | Policy enforcement, canonical path checks and security tests | In progress |
 | P2 | Execution core | Terminal, filesystem, process and session contracts preserved behind policy | Planned |
 | P3 | MCP and LMLM adapters | Stable protocol contracts and model-agnostic integration | Planned |
 | P4 | CLI and desktop | Unified user-facing controls and approval UX | Planned |
