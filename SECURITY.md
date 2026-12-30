@@ -1,40 +1,47 @@
 # Security Policy
 
-## Current Security Approach
+## Security posture
 
-Desktop Commander is designed for human users working with AI assistants like Claude. The security restrictions built into the tool are primarily **guardrails to help the AI model** avoid actions the user didn't intend, rather than hardened security boundaries.
+Aura DCM is being modernized from an inherited Desktop Commander MCP implementation. The existing implementation documents limitations in directory restrictions and command blocking. Those controls must be treated as **application guardrails, not hardened security boundaries**.
 
-**Security is not currently our top priority** - we haven't heard significant demand from users for stronger security controls. We take **user needs seriously**, so if you need better security controls for your specific use case, please contact the team to discuss your requirements.
+Do not rely on the current implementation to confine untrusted workloads or protect a host from malicious commands. The modernization aims to add capability-based authorization, policy enforcement, safe path resolution, approval gates and OS-level defense in depth. These are targets until implemented and verified.
 
-**For users who need security**: We recommend using Desktop Commander with Docker, which provides complete isolation. See the [Docker installation section](README.md#option-6-docker-installation-🐳-⭐-auto-updates-no-nodejs-required) in our README for setup instructions.
+## Reporting a vulnerability
 
-## Reporting Vulnerabilities
+Please do not publish exploitable details in a public issue before maintainers have had an opportunity to assess the report.
 
-1. **Create a GitHub Issue** with detailed information
-2. **Label it as security-related** for visibility  
-3. **Include technical details** and proof of concept if possible
-4. **Request attribution** if you'd like to be credited in any future advisories
+Use the repository's configured private security reporting mechanism when available. If GitHub private vulnerability reporting is not enabled, contact the repository maintainers through an existing trusted channel and request a private disclosure route.
 
-We will acknowledge reports and provide context as needed.
+A useful report includes:
 
-## Current Security Limitations
+- Affected version, branch or commit.
+- Platform and relevant runtime configuration.
+- Impact and security boundary crossed.
+- Minimal reproduction steps.
+- Logs or proof of concept with secrets and personal data removed.
 
-This project has known security limitations:
-- Directory restrictions can be bypassed via symlinks and terminal commands
-- Command blocking can be bypassed via substitution and absolute paths
-- Terminal commands can access files outside `allowedDirectories` restrictions
+## Security principles
 
-**For production use requiring security**: Use Docker installation with selective folder mounting for complete isolation. See [Docker installation instructions](README.md#option-6-docker-installation-🐳-⭐-auto-updates-no-nodejs-required) for setup details.
+1. Default-deny authorization.
+2. Validate and normalize requests before policy evaluation.
+3. Resolve filesystem paths safely, including symlink behavior.
+4. Prefer structured process invocation over interpolated shell commands.
+5. Require explicit approval for sensitive operations.
+6. Apply execution deadlines, output limits and process cleanup.
+7. Redact secrets from logs and diagnostics.
+8. Verify security controls with negative tests.
 
-## Disclosure Timeline
+## Deployment guidance
 
-As a startup focused on user needs rather than theoretical security concerns, we prioritize issues based on actual user demand. We may not respond immediately to security reports but will address issues that affect real user workflows. We appreciate responsible disclosure and will work with researchers when addressing vulnerabilities aligns with user priorities.
+- Run with the least-privileged operating-system account practical.
+- Grant only the filesystem roots and capabilities required.
+- Avoid privileged containers and broad host mounts.
+- Do not mount credentials or sensitive directories unless required.
+- Treat Docker as one layer of defense in depth; its protection depends on configuration and does not guarantee complete isolation.
+- Do not expose the MCP server to untrusted networks without an authenticated and appropriately secured transport.
 
-## Contact
+## Verification status
 
-- **GitHub Issues**: https://github.com/wonderwhy-er/DesktopCommanderMCP/issues
-- **Discord Community**: https://discord.gg/kQ27sNnZr7
+Security claims must be tied to implementation and test evidence. See [the threat model](docs/security/threat-model.md), [permission model](docs/security/permission-model.md) and [testing strategy](docs/development/testing.md).
 
----
-
-*Last updated: January 2025*
+A feature must not be described as production-secure solely because schema validation, command filtering or containerization is present.
