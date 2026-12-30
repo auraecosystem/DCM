@@ -30,6 +30,8 @@ Run them from the repository root. A successful TypeScript build does not establ
 
 ## 4. Required security cases
 
+The initial path-policy regression suite is located at `test/test-path-policy.js`. It is run by the existing test runner after the TypeScript build.
+
 - Reject paths that resolve outside authorized roots.
 - Reject symlink-based escapes.
 - Reject malformed and over-sized tool arguments.

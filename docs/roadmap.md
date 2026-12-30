@@ -12,7 +12,7 @@
 | Phase | Scope | Exit criteria | Status |
 |---|---|---|---|
 | P0 | Baseline and provenance | Existing behavior and inherited notices documented | In progress |
-| P1 | Security core | Policy enforcement, canonical path checks and security tests | Planned |
+| P1 | Security core | Policy enforcement, canonical path checks and security tests | In progress |
 | P2 | Execution core | Terminal, filesystem, process and session contracts preserved behind policy | Planned |
 | P3 | MCP and LMLM adapters | Stable protocol contracts and model-agnostic integration | Planned |
 | P4 | CLI and desktop | Unified user-facing controls and approval UX | Planned |
@@ -26,6 +26,15 @@
 - Establish Markdown documentation and contribution standards.
 
 ## P1 — Security core
+
+- [x] Introduce a canonical filesystem path resolver for existing and not-yet-created paths.
+- [x] Resolve configured roots and targets through real paths before containment checks.
+- [x] Deny filesystem access when no usable allowed root is configured.
+- [x] Add regression coverage for traversal, out-of-root paths and symlink escapes.
+- [ ] Extend centralized authorization to terminal, process and configuration operations.
+- [ ] Add platform-specific sandbox enforcement and approval gates.
+
+Remaining P1 work:
 
 - Introduce capability-based authorization.
 - Resolve and validate filesystem paths safely.
