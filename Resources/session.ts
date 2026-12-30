@@ -23,7 +23,17 @@ const sessionId = (providerMetadata?.codex as { sessionId?: string })?.sessionId
 
 // Persist sessionId to your database...
 await db.saveSession(userId, sessionId);
-
+const provider = createCodexAppServer({
+  defaultSettings: {
+    cwd: '/path/to/project',
+    approvalMode: 'on-request',
+    sandboxMode: 'workspace-write',
+    threadMode: 'persistent',
+    onSessionCreated: (session) => {
+      // Store session for mid-execution injection
+    }
+  }
+});
 // Later: Resume the session by creating a new provider with the resume setting
 const savedSessionId = await db.getSession(userId);
 
@@ -37,4 +47,44 @@ const resumedModel = resumeProvider('gpt-5.1-codex-max');
 const resumedResult = await streamText({
   model: resumedModel,
   prompt: 'Now add authentication to it',
+});
+interface Session {
+  readonly threadId: string;
+  readonly turnId: string | null;
+
+  // Inject a message mid-execution
+  injectMessage(content: string | UserInput[]): Promise<void>;
+
+  // Interrupt the current turn
+  interrupt(): Promise<void>;
+
+  // Check if a turn is active
+  isActive(): boolean;
+}
+interface CodexAppServerSettings {
+  codexPath?: string;           // Path to codex binary
+  cwd?: string;                 // Working directory
+  approvalMode?: 'never' | 'on-request' | 'on-failure' | 'untrusted';
+  sandboxMode?: 'read-only' | 'workspace-write' | 'danger-full-access';
+  reasoningEffort?: 'none' | 'low' | 'medium' | 'high';
+  threadMode?: 'persistent' | 'stateless';
+  mcpServers?: Record<string, McpServerConfig>;
+  rmcpClient?: boolean;
+  verbose?: boolean;
+  logger?: Logger | false;
+  onSessionCreated?: (session: Session) => void;
+  env?: Record<string, string>;
+  baseInstructions?: string;
+  configOverrides?: Record<string, string | number | boolean | object>;
+  resume?: string;              // Thread ID to resume
+}
+const result = await streamText({
+  model,
+  prompt: 'Summarize the latest changes',
+  providerOptions: {
+    'codex-app-server': {
+      reasoningEffort: 'high',
+      threadMode: 'stateless',
+    }
+  }
 });
