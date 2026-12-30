@@ -52,6 +52,16 @@ export async function resolveAllowedPath(
   try {
     resolvedTarget = await fs.realpath(absolute);
   } catch {
+    try {
+      const targetInfo = await fs.lstat(absolute);
+      if (targetInfo.isSymbolicLink()) {
+        throw new Error('Filesystem access denied: unresolved symbolic links are not permitted.');
+      }
+    } catch (lstatError) {
+      if (lstatError instanceof Error && lstatError.message.includes('unresolved symbolic links')) {
+        throw lstatError;
+      }
+    }
     let ancestor = path.dirname(absolute);
     const suffix: string[] = [path.basename(absolute)];
     while (true) {
