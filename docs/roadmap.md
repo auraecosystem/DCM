@@ -27,6 +27,15 @@
 
 ## P1 — Security core
 
+- [x] Introduce a canonical filesystem path resolver for existing and not-yet-created paths.
+- [x] Resolve configured roots and targets through real paths before containment checks.
+- [x] Deny filesystem access when no usable allowed root is configured.
+- [x] Add regression coverage for traversal, out-of-root paths and symlink escapes.
+- [ ] Extend centralized authorization to terminal, process and configuration operations.
+- [ ] Add platform-specific sandbox enforcement and approval gates.
+
+Remaining P1 work:
+
 - Introduce capability-based authorization.
 - Resolve and validate filesystem paths safely.
 - Replace shell-string blacklist assumptions with structured execution policy.
